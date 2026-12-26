@@ -29,8 +29,19 @@ PRODUTO_DISPLAY = {
 
 
 def _extrair_quantidade(texto: str) -> str:
-    m = re.search(r"(\d{1,6})\s*(unidades|un|unid|peças|pecas|canecas|cartões|cartoes)?\b", texto.lower())
-    return m.group(0) if m else ""
+    low = _sem_acentos(texto)
+    # 1) numero seguido de unidade/produto: "1000 cartoes", "24 canecas", "50 unidades"
+    m = re.search(
+        r"(\d{1,6})\s*(unidades|unid|un|pecas|canecas?|cartoes|cracha?s?|banners?"
+        r"|panfletos?|adesivos?|camisetas?|moletoms?|folders?)\b",
+        low,
+    )
+    if m:
+        return m.group(0)
+    # 2) numero solto que NAO faca parte de uma medida (ex.: "90x120cm" nao e quantidade;
+    #    exclui digitos adjacentes a 'x' dos dois lados)
+    m = re.search(r"(?<![\dXx])(\d{1,6})(?![\dXx])", low)
+    return m.group(1) if m else ""
 
 
 def _extrair_medida(texto: str) -> str:
@@ -40,11 +51,13 @@ def _extrair_medida(texto: str) -> str:
 
 def analisar_solicitacao(texto: str) -> dict:
     """Extrai campos de um texto colado do WhatsApp. Retorna tambem checklist de faltantes."""
-    low = texto.lower()
-    low_norm = _sem_acentos(texto)
+    # Remove marcador de teste (ex.: "TESTE FICTICIO 1:") para nao virar quantidade falsa.
+    texto_limpo = re.sub(r"^\s*teste\s+ficticio\s*\d+\s*:\s*", "", texto, flags=re.IGNORECASE)
+    low = texto_limpo.lower()
+    low_norm = _sem_acentos(texto_limpo)
     produto = next((k for k in KEYWORDS_PRODUTO if k in low_norm), "")
-    quantidade = _extrair_quantidade(texto)
-    medida = _extrair_medida(texto)
+    quantidade = _extrair_quantidade(texto_limpo)
+    medida = _extrair_medida(texto_limpo)
     prazo = ""
     for padrao in (r"para\s+(amanhã|amanha|hoje|sexta|segunda|terça|terca|quarta|quinta|sábado|sabado|domingo)[^.,\n]*",
                    r"prazo[^.,\n]*", r"entrega[^.,\n]*"):

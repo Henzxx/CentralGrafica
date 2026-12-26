@@ -167,6 +167,11 @@ def test_ai_stub_extracao_e_rascunho_sem_envio():
     assert ext["quantidade"].startswith("1000")
     assert ext["produto"] == "Cartao de Visita"  # plural sem acento tambem reconhece (bug corrigido)
     assert analisar_solicitacao("quero 2 banners")["produto"] == "Banner"
+    # Marcador "TESTE FICTICIO N:" nao pode virar quantidade; medida nao e quantidade.
+    ext_teste = analisar_solicitacao("TESTE FICTICIO 2: quero um banner de 90x120cm, entrega quinta-feira")
+    assert ext_teste["quantidade"] == ""
+    assert ext_teste["medida"] == "90x120cm"
+    assert analisar_solicitacao("TESTE FICTICIO 3: preciso de 24 canecas")["quantidade"].startswith("24")
     rasc = gerar_rascunho_whatsapp(ext, "Studio Alfa")
     assert rasc["envio_automatico"] is False
     assert rasc["modo"] == "revisao_humana_obrigatoria"
