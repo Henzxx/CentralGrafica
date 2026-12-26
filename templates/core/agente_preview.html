@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Revisar sugestão — Central Gráfica{% endblock %}
+{% block content %}
+<h1>Revisar antes de salvar</h1>
+<p class="sub">Sugestão montada a partir do seu texto e dos anexos. Confira/edite tudo: ao confirmar,
+ nasce uma OS em <strong>rascunho</strong> (aprovação e sinal continuam manuais). Arquivos originais
+ não são renomeados, movidos nem sobrescritos — só o nome sugerido é registrado.</p>
+
+{% if sugestao.faltantes %}
+<div class="box">
+  <strong>Pontos de atenção</strong>
+  <ul>{% for f in sugestao.faltantes %}<li>{{ f }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% for p in problemas %}<p class="msg msg-warning">Arquivo não recebido: {{ p.nome }} ({{ p.motivo }}).</p>{% endfor %}
+
+<form class="box" method="post" action="{% url 'agente_criar' %}">{% csrf_token %}
+<input type="hidden" name="texto_origem" value="{{ texto_origem }}">
+<div class="grid2">
+  <label>Cliente cadastrado
+    <select name="cliente_id">
+      <option value="">— selecionar ou informar novo abaixo —</option>
+      {% for c in clientes %}<option value="{{ c.pk }}" {% if sugestao.cliente.pk == c.pk %}selected{% endif %}>{{ c.nome }}{% if c.telefone %} · {{ c.telefone }}{% endif %}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Novo cliente (nome){% if sugestao.cliente %} <span class="sub">— já casado: {{ sugestao.motivo_cliente }}</span>{% endif %}
+    <input name="cliente_nome" value="{% if not sugestao.cliente %}{{ sugestao.cliente_nome_sugerido }}{% endif %}" placeholder="Nome se for cliente novo">
+  </label>
+  <label>Telefone do cliente (novo ou conferência)
+    <input name="cliente_telefone" value="{{ sugestao.telefone_sugerido }}">
+  </label>
+  <label>Produto do catálogo
+    <select name="produto_id">
+      <option value="">— fora do catálogo —</option>
+      {% for p in produtos %}<option value="{{ p.pk }}" {% if sugestao.produto.pk == p.pk %}selected{% endif %}>{{ p.nome }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Descrição do serviço<input name="descricao" required value="{{ sugestao.servico_sugerido }}"></label>
+  <label>Categoria<input name="categoria" value="{{ sugestao.categoria_sugerida }}"></label>
+  <label>Quantidade<input name="quantidade" type="number" min="1" value="{{ sugestao.quantidade_sugerida }}"></label>
+  <label>Medida<input name="medida" value="{{ sugestao.medida_sugerida }}"></label>
+  <label>Especificações<input name="especificacoes" value="{{ sugestao.extraido.quantidade }} {{ sugestao.extraido.medida }}"></label>
+  <label>Valor combinado pelo usuário (R$) — a IA não calcula preço
+    <input name="valor" value="{{ sugestao.valor_informado|default:'' }}" placeholder="Ex.: 350,00">
+  </label>
+  <label>Prazo de entrega<input name="prazo" type="date" value="{{ sugestao.prazo_sugerido|date:'Y-m-d' }}"></label>
+</div>
+
+<h2 class="sec">Arquivos anexados (original preservado; marque os que entram na OS)</h2>
+{% for a in sugestao.arquivos %}
+<div class="box">
+  <label>
+    <input type="checkbox" name="asset_ids" value="{{ a.asset.pk }}" style="width:auto"
+           {% if not a.ja_vinculado %}checked{% endif %} {% if a.ja_vinculado %}disabled{% endif %}>
+    <strong>{{ a.asset.nome_original }}</strong> <span class="pill">{{ a.asset.categoria_final }}</span>
+  </label>
+  <p class="sub">Nome sugerido (registrado, sem renomear o original): <span class="mono">{{ a.nome_sugerido }}</span></p>
+  {% if a.ja_vinculado %}<p class="sub">Já vinculado a outro pedido — não será movido para esta OS.</p>{% endif %}
+  {% if a.alertas %}<p class="sub">Pré-impressão/conferência: {% for i in a.alertas %}{{ i }}; {% endfor %}</p>{% endif %}
+</div>
+{% empty %}<p class="sub">Nenhum arquivo anexado.</p>{% endfor %}
+
+<button class="btn" type="submit">Criar OS rascunho com estes dados</button>
+<a class="btn secundario" href="{% url 'dashboard' %}">Cancelar (não cria nada)</a>
+<p class="sub">A confirmação não aprova orçamento, não confirma sinal e não libera produção.</p>
+</form>
+{% endblock %}

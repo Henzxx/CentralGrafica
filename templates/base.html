@@ -29,6 +29,19 @@
   </span>
 </header>
 <main class="wrap">
+  <form class="box" method="post" action="{% url 'agente_prever' %}" enctype="multipart/form-data">{% csrf_token %}
+    <h3 style="margin-top:0">Falar com o agente</h3>
+    <label>Pedido (cliente, serviço, prazo, valor combinado)
+      <input name="solicitacao" placeholder="Ex.: Studio Alfa, 250 cartões 9x5cm frente e verso, R$ 350, entrega sexta-feira">
+    </label>
+    <div class="grid2">
+      <label>Arquivos base do cliente
+        <input type="file" name="arquivos" multiple style="height:auto;padding:10px">
+      </label>
+      <div style="display:flex;align-items:end"><button class="btn" type="submit">Montar sugestão para revisar</button></div>
+    </div>
+    <p class="sub">O agente só sugere: nada é criado, aprovado ou liberado sem a sua revisão nesta tela.</p>
+  </form>
   {% if messages %}
     {% for m in messages %}<p class="msg msg-{{ m.tags }}">{{ m }}</p>{% endfor %}
   {% endif %}

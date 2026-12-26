@@ -1,18 +1,25 @@
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.conf import settings
+from django.contrib import messages
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from apps.agenda.models import WorkItem
+from apps.agenda.models import Client, WorkItem
 from apps.arquivos.models import FileAsset
-from apps.comercial.models import Order, Quote
+from apps.comercial.models import Order, Product, Quote
 from apps.financeiro.models import CashEntry
 
+from .agente import (
+    criar_os_rascunho,
+    montar_sugestao,
+    parse_valor_campo,
+    receber_uploads,
+)
 from .ai_stub import analisar_solicitacao, gerar_rascunho_whatsapp
 from .models import Profile, registrar_auditoria
 from .pricing import calcular_preco
@@ -126,6 +133,101 @@ def ai_draft_response(request):
     texto = data.get("solicitacao", "")
     extraido = analisar_solicitacao(texto)
     return JsonResponse({**gerar_rascunho_whatsapp(extraido, data.get("cliente", "")), "extraido": extraido})
+
+
+# ---------- Agente operacional (texto + anexos -> revisão -> OS rascunho) ----------
+def agente_prever(request):
+    """Recebe texto/anexos da barra do dashboard e mostra a sugestão para revisão.
+
+    Efeito colateral limitado: anexos são ingeridos (registrados) pelo pipeline seguro;
+    NADA é criado/vinculado/renomeado nesta etapa.
+    """
+    if request.method != "POST":
+        return redirect("dashboard")
+    texto = (request.POST.get("solicitacao") or request.POST.get("texto") or "").strip()
+    uploads = request.FILES.getlist("arquivos")
+    if not texto and not uploads:
+        messages.error(request, "Digite o pedido ou anexe o arquivo base do cliente.")
+        return redirect("dashboard")
+    assets, problemas = receber_uploads(uploads)
+    sugestao = montar_sugestao(texto, assets)
+    return render(request, "core/agente_preview.html", {
+        "sugestao": sugestao,
+        "problemas": problemas,
+        "clientes": Client.objects.filter(ativo=True),
+        "produtos": Product.objects.filter(ativo=True),
+        "texto_origem": texto,
+    })
+
+
+@require_POST
+def agente_criar(request):
+    """Confirmação humana: cria a OS em rascunho. Nunca aprova, sinaliza ou libera produção."""
+    cliente = None
+    cliente_id = (request.POST.get("cliente_id") or "").strip()
+    if cliente_id:
+        cliente = Client.objects.filter(pk=cliente_id, ativo=True).first()
+        if cliente is None:
+            messages.error(request, "Cliente selecionado não encontrado.")
+            return redirect("dashboard")
+    produto = None
+    produto_id = (request.POST.get("produto_id") or "").strip()
+    if produto_id:
+        produto = Product.objects.filter(pk=produto_id, ativo=True).first()
+    prazo = None
+    prazo_raw = (request.POST.get("prazo") or "").strip()
+    if prazo_raw:
+        try:
+            prazo = date.fromisoformat(prazo_raw)
+        except ValueError:
+            messages.error(request, "Prazo inválido: use uma data.")
+            return redirect("dashboard")
+    especificacoes = (request.POST.get("especificacoes") or "").strip()
+    medida = (request.POST.get("medida") or "").strip()
+    if medida and medida.lower() not in especificacoes.lower():
+        especificacoes = f"{medida} {especificacoes}".strip()
+    try:
+        pedido, vinculados, ignorados, cliente_criado = criar_os_rascunho(
+            cliente=cliente,
+            cliente_nome=request.POST.get("cliente_nome", ""),
+            cliente_telefone=request.POST.get("cliente_telefone", ""),
+            produto=produto,
+            descricao=request.POST.get("descricao", ""),
+            categoria=request.POST.get("categoria", ""),
+            quantidade=request.POST.get("quantidade") or 1,
+            especificacoes=especificacoes,
+            valor_total=parse_valor_campo(request.POST.get("valor", "")),
+            prazo=prazo,
+            texto_origem=request.POST.get("texto_origem", ""),
+            asset_ids=request.POST.getlist("asset_ids"),
+            perfil_nome=getattr(request, "perfil_nome", "") or "nao identificado",
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("dashboard")
+    if cliente_criado:
+        registrar_auditoria(request, "criar", "Client", pedido.cliente_id,
+                            depois={"nome": pedido.cliente.nome, "origem": "agente"})
+    registrar_auditoria(request, "criar_os_agente", "Order", pedido.pk, depois={
+        "numero": pedido.numero, "cliente": str(pedido.cliente),
+        "valor_informado": request.POST.get("valor", ""),
+        "prazo": prazo.isoformat() if prazo else "",
+        "arquivos_vinculados": [a.pk for a in vinculados],
+        "status": pedido.status, "aprovacao_registrada": pedido.aprovacao_registrada,
+        "sinal_confirmado": pedido.sinal_confirmado,
+    })
+    for asset in vinculados:
+        registrar_auditoria(request, "classificar_arquivo", "FileAsset", asset.pk,
+                            depois={"categoria": asset.categoria_aprovada,
+                                    "pedido": pedido.numero, "origem": "agente"})
+    if ignorados:
+        messages.warning(request, "Arquivos não vinculados: " + "; ".join(
+            f"{i['nome']} ({i['motivo']})" for i in ignorados))
+    messages.success(
+        request,
+        f"OS {pedido.numero} criada em rascunho para {pedido.cliente}. "
+        "Aprovação e sinal continuam manuais — nada foi liberado para produção.")
+    return redirect("pedido_detalhe", pk=pedido.pk)
 
 
 def import_sample_sheets(request):

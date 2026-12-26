@@ -12,6 +12,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", core_views.dashboard, name="dashboard"),
     path("perfil/", core_views.perfil_selecionar, name="perfil"),
+    path("agente/prever/", core_views.agente_prever, name="agente_prever"),
+    path("agente/criar/", core_views.agente_criar, name="agente_criar"),
     path("health/", core_views.healthcheck, name="healthcheck"),
     # Agenda (evolucao da Central pessoal)
     path("agenda/", agenda_views.agenda, name="agenda"),
