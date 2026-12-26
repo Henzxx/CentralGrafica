@@ -29,19 +29,6 @@
   </span>
 </header>
 <main class="wrap">
-  <form class="box" method="post" action="{% url 'agente_prever' %}" enctype="multipart/form-data">{% csrf_token %}
-    <h3 style="margin-top:0">Falar com o agente</h3>
-    <label>Pedido (cliente, serviço, prazo, valor combinado)
-      <input name="solicitacao" placeholder="Ex.: Studio Alfa, 250 cartões 9x5cm frente e verso, R$ 350, entrega sexta-feira">
-    </label>
-    <div class="grid2">
-      <label>Arquivos base do cliente
-        <input type="file" name="arquivos" multiple style="height:auto;padding:10px">
-      </label>
-      <div style="display:flex;align-items:end"><button class="btn" type="submit">Montar sugestão para revisar</button></div>
-    </div>
-    <p class="sub">O agente só sugere: nada é criado, aprovado ou liberado sem a sua revisão nesta tela.</p>
-  </form>
   {% if messages %}
     {% for m in messages %}<p class="msg msg-{{ m.tags }}">{{ m }}</p>{% endfor %}
   {% endif %}
@@ -61,6 +48,59 @@
     }catch(e){}
   }
   verificarAlertas(); setInterval(verificarAlertas, 60000);
+</script>
+<div class="agente-wrap">
+  <div class="agente-pop" id="agente-pop" hidden role="dialog" aria-label="Falar com o agente">
+    <div class="agente-pop-head">
+      <strong>Falar com o agente</strong>
+      <button type="button" class="agente-x" id="agente-fechar" aria-label="Fechar agente">&times;</button>
+    </div>
+    <form method="post" action="{% url 'agente_prever' %}" enctype="multipart/form-data" id="agente-form">{% csrf_token %}
+      <label>Pedido (cliente, serviço, prazo, valor combinado)
+        <input name="solicitacao" id="agente-texto" placeholder="Ex.: Studio Alfa, 250 cartões 9x5cm frente e verso, R$ 350, entrega sexta-feira">
+      </label>
+      <label>Arquivos base do cliente
+        <input type="file" name="arquivos" multiple style="height:auto;padding:10px">
+      </label>
+      <div class="agente-acoes">
+        <button class="btn" type="submit">Montar sugestão para revisar</button>
+        <button class="btn secundario" type="button" id="agente-mic" title="Falar o pedido (voz do navegador)" aria-label="Falar o pedido" hidden>Voz</button>
+      </div>
+      <p class="sub">O agente só sugere: nada é criado, aprovado ou liberado sem a sua revisão.</p>
+    </form>
+    {% if agente_recente %}
+    <div class="agente-hist">
+      <span class="sub">Recente:</span>
+      {% for a in agente_recente %}<span class="pill st-ok">{{ a.numero|default:"OS" }}{% if a.cliente %} · {{ a.cliente }}{% endif %}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <button type="button" class="agente-fab" id="agente-fab" title="Falar com o Agente" aria-label="Falar com o Agente" aria-expanded="false">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l1.9 5.7L20 9.5l-6.1 1.8L12 17l-1.9-5.7L4 9.5l6.1-1.8L12 2z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>
+  </button>
+</div>
+<script>
+(function(){
+  var fab=document.getElementById('agente-fab'), pop=document.getElementById('agente-pop'),
+      fechar=document.getElementById('agente-fechar'), form=document.getElementById('agente-form'),
+      texto=document.getElementById('agente-texto'), mic=document.getElementById('agente-mic');
+  function abrir(){ pop.hidden=false; fab.setAttribute('aria-expanded','true'); texto.focus(); }
+  function fecharPop(){ pop.hidden=true; fab.setAttribute('aria-expanded','false'); fab.classList.remove('processando'); fab.focus(); }
+  fab.addEventListener('click', function(){ pop.hidden ? abrir() : fecharPop(); });
+  fechar.addEventListener('click', fecharPop);
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !pop.hidden) fecharPop(); });
+  document.addEventListener('click', function(e){ if(!pop.hidden && !e.target.closest('.agente-wrap')) fecharPop(); });
+  form.addEventListener('submit', function(){ fab.classList.add('processando'); });
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    mic.hidden=false;
+    var rec=new SR(); rec.lang='pt-BR'; rec.interimResults=false;
+    mic.addEventListener('click', function(){ fab.classList.add('ouvindo'); try{ rec.start(); }catch(e){ fab.classList.remove('ouvindo'); } });
+    rec.onresult=function(e){ texto.value=(texto.value+' '+e.results[0][0].transcript).trim(); };
+    rec.onend=function(){ fab.classList.remove('ouvindo'); };
+    rec.onerror=function(){ fab.classList.remove('ouvindo'); };
+  }
+})();
 </script>
 </body>
 </html>

@@ -194,6 +194,16 @@ def test_asset_de_outro_cliente_e_ids_invalidos(client, padrao):
 
 
 @pytest.mark.django_db
+def test_widget_flutuante_do_agente_no_dashboard(client, padrao):
+    perfil, _cliente, _ = padrao
+    _login(client, perfil)
+    corpo = client.get(reverse("dashboard")).content.decode()
+    assert 'id="agente-fab"' in corpo and 'id="agente-pop"' in corpo
+    assert 'name="solicitacao"' in corpo and 'name="arquivos"' in corpo
+    assert 'id="agente-mic"' in corpo  # voz progressiva (feature-detect no JS)
+
+
+@pytest.mark.django_db
 def test_prazo_passado_convertido_para_18h_horario_local(client, padrao):
     perfil, cliente, _ = padrao
     _login(client, perfil)

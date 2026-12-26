@@ -53,3 +53,16 @@ button.btn.secundario,.btn.secundario{background:var(--s2)}
 .pill.st-info{color:#9cc8ff;border-color:rgba(79,156,249,.5);background:var(--info-bg)}
 .prazo-atrasado{color:var(--red);font-weight:700}
 h2.sec{margin-top:30px}
+/* --- Widget flutuante do agente --- */
+.agente-wrap{position:fixed;right:24px;bottom:24px;z-index:50;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.agente-fab{width:56px;height:56px;border-radius:50%;background:var(--red);color:#fff;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(0,0,0,.5);transition:transform .15s ease}
+.agente-fab:hover{transform:scale(1.06)}
+.agente-fab.ouvindo{background:var(--warn);animation:agente-pulse 1s infinite}
+.agente-fab.processando{background:var(--info)}
+@keyframes agente-pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,184,46,.55)}50%{box-shadow:0 0 0 16px rgba(245,184,46,0)}}
+.agente-pop{width:min(380px,calc(100vw - 32px));background:var(--s2);border:1px solid var(--ln);border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.agente-pop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.agente-x{background:none;border:0;color:var(--mut);font-size:22px;cursor:pointer;line-height:1;padding:4px}
+.agente-acoes{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.agente-hist{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+@media(max-width:700px){.agente-wrap{right:16px;bottom:16px}}
