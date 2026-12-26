@@ -50,6 +50,7 @@ urlpatterns = [
     path("producao/<int:pk>/acao/", producao_views.tarefa_acao, name="producao_acao"),
     # Arquivos e importacao
     path("arquivos/", arquivos_views.arquivos_lista, name="arquivos"),
+    path("arquivos/monitor/", arquivos_views.monitor, name="monitor_arquivos"),
     path("arquivos/upload/", arquivos_views.arquivo_upload, name="arquivo_upload"),
     path("arquivos/escanear/", arquivos_views.escanear_pasta, name="escanear_pasta"),
     path("arquivos/<int:pk>/classificar/", arquivos_views.arquivo_classificar, name="arquivo_classificar"),

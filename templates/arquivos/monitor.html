@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Monitor de arquivos</h1>
+<p class="sub">Substitui a GUI do Organizador: pasta de entrada dedicada, janela de estabilidade e fila de conferência.</p>
+<div class="cards">
+  <div class="card"><b>{{ total }}</b><span>Arquivos registrados</span></div>
+  <div class="card hot"><b>{{ pendentes_print }}</b><span>_PRINT aguardando conferência</span></div>
+</div>
+<div class="box">
+  <p><strong>Pasta de entrada:</strong> <span class="mono">{{ pasta_entrada }}</span></p>
+  <p><strong>Janela de estabilidade:</strong> {{ janela_minutos }} minutos (arquivo mais novo que isso é ignorado na varredura agendada)</p>
+  <p><strong>Varredura agendada:</strong> <code>python manage.py escanear_entrada</code> (tarefa CentralGrafica_EscanearEntrada)</p>
+</div>
+<h2 class="sec">Por estado de revisão</h2>
+{% for e in por_estado %}<p>• {{ e.estado_revisao }}: <strong>{{ e.n }}</strong></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h2 class="sec">Por categoria sugerida</h2>
+{% for c in por_categoria %}<p>• {{ c.categoria_sugerida }}: <strong>{{ c.n }}</strong></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h2 class="sec">Recentes</h2>
+<table><tr><th>Arquivo</th><th>Cliente</th><th>Categoria</th><th>Estado</th><th>Quando</th></tr>
+{% for a in recentes %}<tr><td>{{ a.nome_original }}</td><td>{{ a.cliente|default:a.cliente_legado }}</td><td><span class="pill">{{ a.categoria_final }}</span></td><td>{{ a.get_estado_revisao_display }}</td><td>{{ a.criado_em }}</td></tr>
+{% empty %}<tr><td colspan="5">Nenhum arquivo registrado.</td></tr>{% endfor %}
+</table>
+{% endblock %}

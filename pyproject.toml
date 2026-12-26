@@ -3,7 +3,8 @@ line-length = 100
 target-version = "py312"
 [tool.ruff.lint]
 # RUF012: listas de choices do Django sao atributo de classe por design (convencao do framework).
-ignore = ["RUF012"]
+# S110/S112: excepts silenciosos sao intencionais nos fallbacks graciosos (OCR/PyMuPDF/sidecar).
+ignore = ["RUF012", "S110", "S112"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"

@@ -18,6 +18,10 @@ class FileAsset(models.Model):
     sha256 = models.CharField("SHA-256", max_length=64, db_index=True)
     cliente = models.ForeignKey("agenda.Client", on_delete=models.SET_NULL, null=True, blank=True,
                                 related_name="file_assets")
+    cliente_legado = models.CharField("Cliente extraido (texto)", max_length=160, blank=True,
+                                      help_text="Do nome do arquivo, metadado CDR ou sidecar do Organizador")
+    info_extraida = models.JSONField("Info extraida (nome/sidecar)", default=dict, blank=True,
+                                     help_text="parsear_info_nome + classificacao do sidecar .meta.json")
     pedido = models.ForeignKey("comercial.Order", on_delete=models.SET_NULL, null=True, blank=True,
                                related_name="arquivos")
     categoria_sugerida = models.CharField("Categoria sugerida", max_length=80, default="revisao_manual")

@@ -11,11 +11,13 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from apps.agenda.models import Client, normalizar_telefone
-from apps.core.files_security import limpar_nome_seguro, validar_arquivo_entrada
+from apps.core.files_security import limpar_nome_seguro
 from apps.core.models import registrar_auditoria
 from apps.financeiro.models import CashEntry
 
 from .models import FileAsset, ImportBatch
+from .services import criar_asset_de_arquivo
+from .services import escanear_pasta as escanear_pasta_service
 
 
 def arquivos_lista(request):
@@ -27,20 +29,36 @@ def arquivos_lista(request):
 
 
 def _ingestar(request, caminho: Path):
-    info = validar_arquivo_entrada(caminho, settings.MAX_UPLOAD_MB)
-    if not info["ok"]:
-        messages.error(request, f"Arquivo rejeitado: {info['motivo']}")
+    def _aud(asset):
+        registrar_auditoria(request, "receber_arquivo", "FileAsset", asset.pk,
+                            depois={"nome": asset.nome_original,
+                                    "categoria_sugerida": asset.categoria_sugerida,
+                                    "cliente_legado": asset.cliente_legado})
+
+    res = criar_asset_de_arquivo(caminho, settings.MAX_UPLOAD_MB, _aud)
+    if res["status"] == "rejeitado":
+        messages.error(request, f"Arquivo rejeitado: {res['motivo']}")
         return None
-    asset = FileAsset.objects.create(
-        nome_original=caminho.name, caminho=str(caminho), extensao=info["ext"],
-        tamanho_bytes=info["tamanho_bytes"], sha256=info["sha256"],
-        categoria_sugerida=info["categoria_sugerida"],
-        estado_revisao="revisao_manual" if info["requer_aprovacao_manual"] else "recebido",
-        preflight=info.get("preflight", {}),
-    )
-    registrar_auditoria(request, "receber_arquivo", "FileAsset", asset.pk,
-                        depois={"nome": asset.nome_original, "categoria_sugerida": asset.categoria_sugerida})
-    return asset
+    if res["status"] == "duplicado":
+        messages.warning(request, "Arquivo já registrado (mesmo SHA-256); duplicata ignorada.")
+        return FileAsset.objects.filter(pk=res["asset_id"]).first()
+    return FileAsset.objects.filter(pk=res["asset_id"]).first()
+
+
+def monitor(request):
+    """Substitui a GUI Tkinter do Organizador: status da entrada na web."""
+    from django.db.models import Count
+
+    return render(request, "arquivos/monitor.html", {
+        "pasta_entrada": settings.INTAKE_DIR,
+        "janela_minutos": settings.INTAKE_JANELA_MINUTOS,
+        "total": FileAsset.objects.count(),
+        "por_estado": FileAsset.objects.values("estado_revisao").annotate(n=Count("id")),
+        "por_categoria": FileAsset.objects.values("categoria_sugerida").annotate(n=Count("id")).order_by("-n")[:10],
+        "recentes": FileAsset.objects.select_related("cliente").order_by("-criado_em")[:20],
+        "pendentes_print": FileAsset.objects.filter(info_extraida__is_print=True,
+                                                    estado_revisao__in=("recebido", "revisao_manual")).count(),
+    })
 
 
 @require_POST
@@ -72,19 +90,13 @@ def escanear_pasta(request):
     if not pasta.exists():
         messages.warning(request, f"Pasta de entrada não encontrada: {pasta}")
         return redirect("arquivos")
-    novos = ignorados = 0
-    for caminho in sorted(pasta.iterdir()):
-        if not caminho.is_file() or caminho.name.startswith("."):
-            continue
-        info = validar_arquivo_entrada(caminho, settings.MAX_UPLOAD_MB)
-        if not info["ok"]:
-            ignorados += 1
-            continue
-        if FileAsset.objects.filter(sha256=info["sha256"]).exists():
-            ignorados += 1
-            continue
-        _ingestar(request, caminho)
-        novos += 1
+    def _aud(asset):
+        registrar_auditoria(request, "receber_arquivo", "FileAsset", asset.pk,
+                            depois={"nome": asset.nome_original, "origem": "varredura"})
+
+    relatorio = escanear_pasta_service(pasta, settings.MAX_UPLOAD_MB, registrar_auditoria_fn=_aud)
+    novos = sum(1 for r in relatorio if r["status"] == "criado")
+    ignorados = len(relatorio) - novos
     messages.success(request, f"Varredura concluída: {novos} arquivo(s) registrado(s), {ignorados} ignorado(s)/duplicado(s).")
     return redirect("arquivos")
 
