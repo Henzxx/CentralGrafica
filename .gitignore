@@ -13,3 +13,5 @@ staticfiles/
 .idea/
 .vscode/
 entrada_arquivos/
+node_modules/
+.opencode/memory/

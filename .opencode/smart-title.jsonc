@@ -1,0 +1,8 @@
+{
+  // Títulos de sessão curtos em português (Smart Title)
+  "enabled": true,
+  "debug": false,
+  "prompt": "Gere um título curto em português brasileiro (no máximo 6 palavras, sem pontuação final) para esta conversa. Use o tema principal e verbos quando fizer sentido.",
+  "updateThreshold": 2,
+  "titleFormat": "{title}"
+}
