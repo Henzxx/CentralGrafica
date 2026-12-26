@@ -47,6 +47,7 @@ def dashboard(request):
     pedidos_abertos = Order.objects.exclude(status__in=("entregue", "cancelado"))
     ctx = {
         "hoje": hoje,
+        "agora": agora,
         "pedidos_abertos": pedidos_abertos.count(),
         "aguardando_sinal": pedidos_abertos.filter(status="aguardando_sinal").count(),
         "orcamentos_aguardando": Quote.objects.filter(status__in=("aguardando_aprovacao", "pendente_revisao")).count(),

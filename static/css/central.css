@@ -1,4 +1,4 @@
-:root{--bg:#000;--s1:#0a0a0a;--s2:#121212;--ln:rgba(255,255,255,.1);--tx:#fff;--mut:rgba(255,255,255,.55);--red:#ff1f3d}
+:root{--bg:#000;--s1:#0a0a0a;--s2:#121212;--ln:rgba(255,255,255,.1);--tx:#fff;--mut:rgba(255,255,255,.55);--red:#ff1f3d;--ok:#2fbf71;--warn:#f5b82e;--info:#4f9cf9;--ok-bg:rgba(47,191,113,.12);--warn-bg:rgba(245,184,46,.12);--bad-bg:rgba(255,31,61,.12);--info-bg:rgba(79,156,249,.12)}
 *{box-sizing:border-box}
 body{margin:0;background:#000;color:var(--tx);font:15px/1.5 system-ui,sans-serif}
 a{color:#fff} em{color:var(--red);font-style:normal}
@@ -14,8 +14,8 @@ h2{font-size:18px;margin:28px 0 10px}
 h2.sec{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--mut)}
 .sub{color:var(--mut);margin-top:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
-.card{background:linear-gradient(180deg,#0d0d0d,#070707);border:1px solid var(--ln);border-radius:16px;padding:16px;text-decoration:none}
-.card b{display:block;font-size:26px;font-weight:300;letter-spacing:-.03em}
+.card{background:linear-gradient(180deg,#0d0d0d,#070707);border:1px solid var(--ln);border-radius:16px;padding:16px;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.28)}
+.card b{display:block;font-size:26px;font-weight:300;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .card span{font-size:9px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--mut)}
 .card.hot{border-color:rgba(255,31,61,.5)} .card.hot b{color:var(--red)}
 table{width:100%;border-collapse:collapse;font-size:14px}
@@ -39,3 +39,17 @@ button.btn.secundario,.btn.secundario{background:var(--s2)}
 .coluna{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:10px;min-height:80px}
 .rodape{margin-top:50px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.3)}
 .mono{font-family:ui-monospace,monospace;font-size:12px;word-break:break-all}
+/* --- Redesign dashboard (reconhecimento visual) --- */
+.num{font-variant-numeric:tabular-nums}
+.cards-hero .card b{font-size:36px;font-weight:600}
+.cards-hero .card{padding:20px}
+.card.k-ok{border-top:3px solid var(--ok)} .card.k-ok b{color:var(--ok)}
+.card.k-warn{border-top:3px solid var(--warn)} .card.k-warn b{color:var(--warn)}
+.card.k-bad{border-top:3px solid var(--red)} .card.k-bad b{color:var(--red)}
+.card.k-info{border-top:3px solid var(--info)} .card.k-info b{color:var(--info)}
+.pill.st-ok{color:#7ee2a8;border-color:rgba(47,191,113,.55);background:var(--ok-bg)}
+.pill.st-warn{color:#ffd166;border-color:rgba(245,184,46,.55);background:var(--warn-bg)}
+.pill.st-bad{color:#ff8fa0;border-color:rgba(255,31,61,.6);background:var(--bad-bg)}
+.pill.st-info{color:#9cc8ff;border-color:rgba(79,156,249,.5);background:var(--info-bg)}
+.prazo-atrasado{color:var(--red);font-weight:700}
+h2.sec{margin-top:30px}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>{{ pedido.numero }}</h1>
-<p class="sub">{{ pedido.cliente }} · <span class="pill">{{ pedido.get_status_display }}</span>
+<p class="sub">{{ pedido.cliente }} · <span class="pill {% if pedido.status == 'aprovado' or pedido.status == 'pronto' or pedido.status == 'entregue' %}st-ok{% elif pedido.status == 'cancelado' %}st-bad{% elif pedido.status == 'rascunho' or pedido.status == 'aguardando_orcamento' %}st-info{% else %}st-warn{% endif %}">{{ pedido.get_status_display }}</span>
 · total: R$ {{ total }} · saldo: R$ {{ saldo }}
 {% if pedido.quote %}· orçamento <a href="{% url 'orcamento_detalhe' pedido.quote.pk %}">#{{ pedido.quote.pk }}</a>{% endif %}
 <br>Aprovação registrada: {{ pedido.aprovacao_registrada|yesno:"sim,não" }} · Sinal confirmado: {{ pedido.sinal_confirmado|yesno:"sim,não" }} (R$ {{ pedido.sinal_valor }})
