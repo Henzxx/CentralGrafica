@@ -13,6 +13,10 @@ Python 3.12 · Django 5.2 LTS · SQLite (dev) / PostgreSQL via `.env` · templat
 Sem serviços pagos, sem APIs pagas, sem exposição à internet.
 
 ## Instalação (Windows)
+**Máquina nova/empresa:** ver [`docs/INSTALACAO_EMPRESA.md`](docs/INSTALACAO_EMPRESA.md) —
+`scripts\INSTALAR.bat` prepara venv/deps/.env/migrate/collectstatic;
+`scripts\criar_banco_postgres.ps1` cria o banco Postgres; `scripts\INSTALAR_SERVICO.bat` (Admin)
+instala o serviço automático + firewall LAN.
 Pré-requisitos: Python 3.12 64-bit ("Add Python to PATH") e Git.
 ```powershell
 py -3.12 -m venv .venv
