@@ -89,6 +89,10 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 INTAKE_DIR = BASE_DIR / os.getenv("INTAKE_DIR", "fixtures_ficticios/entrada_arquivos")
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "25"))
+INTAKE_JANELA_MINUTOS = int(os.getenv("INTAKE_JANELA_MINUTOS", "30"))
+PREPRESS_SANGRIA_PAPELARIA_MM = float(os.getenv("PREPRESS_SANGRIA_PAPELARIA_MM", "3"))
+PREPRESS_SANGRIA_BANNERS_MM = float(os.getenv("PREPRESS_SANGRIA_BANNERS_MM", "5"))
+PREPRESS_COBERTURA_MAX = float(os.getenv("PREPRESS_COBERTURA_MAX", "300"))
 BACKUP_DIR = BASE_DIR / os.getenv("BACKUP_DIR", "backups")
 ALERT_LEAD_MINUTES = int(os.getenv("ALERT_LEAD_MINUTES", "60"))
 AUTH_MODE = os.getenv("AUTH_MODE", "profiles")  # profiles = selecao sem senha (limitacao documentada)
