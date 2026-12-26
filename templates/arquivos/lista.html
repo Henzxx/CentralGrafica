@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Arquivos recebidos</h1>
+<p class="sub">Pasta dedicada de entrada (não Downloads). Arquivos nunca são executados; desconhecidos ficam na fila manual e o original nunca é sobrescrito.</p>
+<form class="box" method="post" action="{% url 'arquivo_upload' %}" enctype="multipart/form-data">{% csrf_token %}
+<label>Enviar arquivo<input type="file" name="arquivo" required style="height:auto;padding:10px"></label>
+<button class="btn" type="submit">Receber arquivo</button></form>
+<form method="post" action="{% url 'escanear_pasta' %}">{% csrf_token %}<button class="btn secundario" type="submit">Escanear pasta de entrada</button></form>
+
+<h2 class="sec">Fila manual (aguardando classificação/aprovação)</h2>
+{% for a in pendentes %}
+<div class="box">
+  <strong>{{ a.nome_original }}</strong> <span class="pill">{{ a.categoria_sugerida }}</span> <span class="pill">{{ a.get_estado_revisao_display }}</span>
+  <br><span class="sub mono">sha256 {{ a.sha256 }} · {{ a.tamanho_bytes }} bytes · {{ a.criado_em }}</span>
+  {% if a.preflight %}<p class="sub">Pré-impressão: {% for i in a.preflight.itens %}{{ i }}; {% endfor %}</p>{% endif %}
+  <form method="post" action="{% url 'arquivo_classificar' a.pk %}">{% csrf_token %}
+    <div class="grid2">
+      <label>Categoria aprovada<input name="categoria" value="{{ a.categoria_sugerida }}"></label>
+      <label>Cliente<select name="cliente_id"><option value="">—</option>{% for c in clientes %}<option value="{{ c.pk }}">{{ c.nome }}</option>{% endfor %}</select></label>
+    </div>
+    <button class="btn" type="submit">Aprovar classificação</button>
+    <a class="btn secundario" href="{% url 'arquivo_baixar' a.pk %}">Baixar original</a>
+  </form>
+</div>
+{% empty %}<p class="sub">Nenhum arquivo pendente.</p>{% endfor %}
+
+<h2 class="sec">Todos os arquivos</h2>
+<table><tr><th>Arquivo</th><th>Categoria</th><th>Revisão</th><th>Cliente/Pedido</th><th></th></tr>
+{% for a in arquivos %}<tr><td>{{ a.nome_original }}</td><td><span class="pill">{{ a.categoria_final }}</span></td><td>{{ a.get_estado_revisao_display }}</td><td>{{ a.cliente|default:"—" }} {{ a.pedido|default:"" }}</td><td><a href="{% url 'arquivo_baixar' a.pk %}">Baixar</a></td></tr>{% endfor %}
+</table>
+{% endblock %}

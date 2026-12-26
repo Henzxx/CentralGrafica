@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Orçamentos</h1>
+<table><tr><th>#</th><th>Cliente</th><th>Versão</th><th>Status</th><th>Criado</th></tr>
+{% for o in orcamentos %}<tr><td><a href="{% url 'orcamento_detalhe' o.pk %}">#{{ o.pk }}</a></td><td>{{ o.cliente }}</td><td>v{{ o.versao }}</td><td><span class="pill {{ o.status }}">{{ o.get_status_display }}</span></td><td>{{ o.criado_em|date:"d/m/Y" }}</td></tr>
+{% empty %}<tr><td colspan="5">Nenhum orçamento.</td></tr>{% endfor %}
+</table>
+<h2 class="sec">Novo orçamento</h2>
+<form class="box" method="post" action="{% url 'orcamento_criar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Criar orçamento</button></form>
+{% endblock %}

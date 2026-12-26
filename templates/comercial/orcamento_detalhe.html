@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Orçamento #{{ orcamento.pk }} v{{ orcamento.versao }}</h1>
+<p class="sub">Cliente: {{ orcamento.cliente }} · Status: <span class="pill {{ orcamento.status }}">{{ orcamento.get_status_display }}</span>
+{% if orcamento.aprovacao_data %}· aprovado em {{ orcamento.aprovacao_data }} via {{ orcamento.aprovacao_canal }} — {{ orcamento.aprovacao_evidencia }}{% endif %}</p>
+<table><tr><th>Item</th><th>Qtd</th><th>Custo total</th><th>Preço sugerido</th><th>Lucro est.</th><th>Margem</th><th>Status</th></tr>
+{% for item in orcamento.itens.all %}
+{% with c=item.calcular %}
+<tr><td>{{ item.descricao }}<br><span class="sub">{{ item.especificacoes }}</span></td><td>{{ item.quantidade }}</td>
+<td>{% if c.status == "calculado" %}R$ {{ c.custo_total }}{% else %}—{% endif %}</td>
+<td>{% if c.status == "calculado" %}R$ {{ c.preco_sugerido }}{% else %}—{% endif %}</td>
+<td>{% if c.status == "calculado" %}R$ {{ c.lucro_estimado }}{% else %}—{% endif %}</td>
+<td>{% if c.status == "calculado" %}{{ c.margem_real_pct }}%{% else %}—{% endif %}</td>
+<td><span class="pill {{ c.status }}">{{ c.status|default:c.motivo }}</span>{% if c.motivo %}<br><span class="sub">{{ c.motivo }}</span>{% endif %}</td></tr>
+{% endwith %}
+{% empty %}<tr><td colspan="7">Nenhum item. Adicione abaixo com custos reais da tabela de fornecedores.</td></tr>{% endfor %}
+</table>
+<p><strong>Custo total:</strong> R$ {{ total_custo }} · <strong>Preço sugerido total:</strong> R$ {{ total_preco }}
+{% if pendente %}<span class="pill pendente_revisao">pendente de revisão — preço não confirmado</span>{% endif %}</p>
+<form class="box" method="post" action="{% url 'orcamento_item_criar' orcamento.pk %}">{% csrf_token %}{{ item_form.as_p }}<button class="btn" type="submit">Adicionar item</button></form>
+{% if not pendente %}
+<form class="box" method="post" action="{% url 'orcamento_aprovar' orcamento.pk %}">{% csrf_token %}
+<h3>Registrar aprovação do cliente</h3>
+<label>Canal<input name="canal" placeholder="WhatsApp, presencial, e-mail..."></label>
+<label>Evidência/observação<textarea name="evidencia" rows="2"></textarea></label>
+<button class="btn" type="submit">Registrar aprovação</button></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Painel — Central Gráfica{% endblock %}
+{% block content %}
+<h1>Painel de hoje</h1>
+<p class="sub">{{ hoje|date:"l, d \d\e F" }} · dados fictícios de demonstração até a importação real</p>
+<div class="cards">
+  <a class="card hot" href="{% url 'pedidos' %}"><b>{{ pedidos_abertos }}</b><span>Pedidos em aberto</span></a>
+  <a class="card" href="{% url 'agenda' %}"><b>{{ entregas_hoje }}</b><span>Entregas de hoje</span></a>
+  <a class="card hot" href="{% url 'agenda' %}"><b>{{ atrasados }}</b><span>Atrasados</span></a>
+  <a class="card" href="{% url 'orcamentos' %}"><b>{{ orcamentos_aguardando }}</b><span>Orçamentos aguardando</span></a>
+  <a class="card" href="{% url 'arquivos' %}"><b>{{ arquivos_pendentes }}</b><span>Arquivos p/ conferência</span></a>
+  <a class="card" href="{% url 'quadro_producao' %}"><b>{{ em_producao }}</b><span>Em produção</span></a>
+  <a class="card" href="{% url 'pedidos' %}?status=aguardando_sinal"><b>{{ aguardando_sinal }}</b><span>Aguardando sinal</span></a>
+  <a class="card" href="{% url 'caixa' %}"><b>{{ recebimentos_mes }}</b><span>Entradas no mês</span></a>
+</div>
+<h2 class="sec">Próximos prazos de pedidos</h2>
+{% if pedidos_recentes %}
+<table><tr><th>Pedido</th><th>Cliente</th><th>Status</th><th>Prazo</th></tr>
+{% for p in pedidos_recentes %}<tr><td><a href="{% url 'pedido_detalhe' p.pk %}">{{ p.numero }}</a></td><td>{{ p.cliente }}</td><td><span class="pill">{{ p.get_status_display }}</span></td><td>{{ p.prazo_prometido|default:"—" }}</td></tr>{% endfor %}
+</table>
+{% else %}<p class="sub">Nenhum pedido em aberto. Crie um orçamento e aprove-o para gerar o pedido.</p>{% endif %}
+<h2 class="sec">Agenda de hoje</h2>
+{% for t in tarefas_hoje %}<p>• <strong>{{ t.hora|default:"Dia todo" }}</strong> {{ t.titulo }} {% if t.cliente %}— {{ t.cliente }}{% endif %}</p>
+{% empty %}<p class="sub">Dia livre por enquanto.</p>{% endfor %}
+{% endblock %}

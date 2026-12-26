@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+[tool.ruff.lint]
+# RUF012: listas de choices do Django sao atributo de classe por design (convencao do framework).
+ignore = ["RUF012"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests/test_*.py", "test_*.py"]
+addopts = "-q"

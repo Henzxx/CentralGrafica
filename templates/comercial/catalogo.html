@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Catálogo, fornecedores, custos e regras de preço</h1>
+<p class="sub">Sem custo ou sem regra aprovada, o orçamento fica <span class="pill pendente_revisao">pendente de revisão</span> — o sistema nunca inventa preço.</p>
+<h2 class="sec">Produtos e serviços</h2>
+{% for p in produtos %}<p>• <strong>{{ p.nome }}</strong> <span class="pill">{{ p.categoria }}</span> <span class="sub">{{ p.etapas }}</span></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<form class="box" method="post" action="{% url 'produto_criar' %}">{% csrf_token %}{{ produto_form.as_p }}<button class="btn" type="submit">Salvar produto</button></form>
+<h2 class="sec">Insumos e fornecedores (origem do custo)</h2>
+{% for m in materiais %}<p>• {{ m.nome }} — custo {{ m.unidade_consumo }}: R$ {{ m.custo }} <span class="sub">({{ m.fornecedor }} · ref. {{ m.data_referencia }} · {{ m.fonte }})</span></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<div class="grid2">
+  <form class="box" method="post" action="{% url 'fornecedor_criar' %}">{% csrf_token %}<h3>Novo fornecedor</h3>{{ fornecedor_form.as_p }}<button class="btn" type="submit">Salvar</button></form>
+  <form class="box" method="post" action="{% url 'material_criar' %}">{% csrf_token %}<h3>Novo insumo</h3>{{ material_form.as_p }}<button class="btn" type="submit">Salvar</button></form>
+</div>
+<h2 class="sec">Regras de preço aprovadas (acréscimo ≠ margem!)</h2>
+{% for r in regras %}<p>• {{ r }} — {{ r.get_tipo_display }} {{ r.percentual }} · refugo {{ r.refugo_pct }} · taxas {{ r.taxas_pct }} <span class="sub">aprovado por {{ r.aprovado_por }}</span></p>{% empty %}<p class="sub">Nenhuma regra: todo orçamento ficará pendente de revisão.</p>{% endfor %}
+<form class="box" method="post" action="{% url 'regra_criar' %}">{% csrf_token %}{{ regra_form.as_p }}<button class="btn" type="submit">Salvar regra aprovada</button></form>
+{% endblock %}

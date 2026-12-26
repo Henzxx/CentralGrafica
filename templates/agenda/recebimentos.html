@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Recebimentos recorrentes</h1>
+<p class="sub">Evolução de <code>recebimentos</code> da Central pessoal (cliente, dia, valor, notas, recebido por mês).</p>
+<form method="get" class="box"><label>Mês (AAAA-MM)<input name="ym" value="{{ ym }}" type="month"></label><button class="btn" type="submit">Ver mês</button></form>
+{% for r in recs %}
+<p><strong>{{ r.nome_cliente }}</strong> — dia {{ r.dia }} · R$ {{ r.valor }}
+  <form method="post" action="{% url 'recebimento_marcar' r.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="ym" value="{{ ym }}"><button class="btn secundario" type="submit">{% if r.recebido_em %}✓ Recebido em {{ ym }}{% else %}Marcar recebido{% endif %}</button></form>
+</p>
+{% empty %}<p class="sub">Nenhum recebimento cadastrado.</p>{% endfor %}
+<h2 class="sec">Novo recebimento fixo</h2>
+<form class="box" method="post" action="{% url 'recebimento_criar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Salvar</button></form>
+{% endblock %}

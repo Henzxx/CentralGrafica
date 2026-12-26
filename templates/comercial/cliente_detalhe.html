@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ cliente.nome }}</h1>
+<p class="sub">{{ cliente.telefone }} {{ cliente.email }} · cliente desde {{ cliente.criado_em|date:"d/m/Y" }} · total vendido (caixa): R$ {{ cliente.total_vendido }}</p>
+{% if duplicados %}<p class="msg msg-warning">Possível duplicidade: mesmo telefone em {% for d in duplicados %}{{ d.nome }}{% endfor %}.</p>{% endif %}
+{% if sugestoes %}<h2 class="sec">Sugestões de recompra (com motivo — revisão humana, sem envio automático)</h2>
+{% for s in sugestoes %}<p>• <strong>{{ s.servico_sugerido }}</strong> — <span class="sub">{{ s.motivo }}</span></p>{% endfor %}{% endif %}
+<h2 class="sec">Histórico</h2>
+<h3>Orçamentos</h3>{% for o in historico.orcamentos %}<p><a href="{% url 'orcamento_detalhe' o.pk %}">Orçamento #{{ o.pk }} v{{ o.versao }}</a> <span class="pill">{{ o.get_status_display }}</span></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h3>Pedidos</h3>{% for p in historico.pedidos %}<p><a href="{% url 'pedido_detalhe' p.pk %}">{{ p.numero }}</a> <span class="pill">{{ p.get_status_display }}</span></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h3>Caixa</h3>{% for l in historico.caixa %}<p>{{ l.data }} — {{ l.descricao }} · R$ {{ l.valor }}</p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h3>Arquivos</h3>{% for a in historico.arquivos %}<p>{{ a.nome_original }} <span class="pill">{{ a.categoria_final }}</span></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h3>Tarefas</h3>{% for t in historico.tarefas %}<p>{{ t.data|default:"sem data" }} {{ t.titulo }}</p>{% empty %}<p class="sub">—</p>{% endfor %}
+{% endblock %}

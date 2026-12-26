@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Central Gráfica{% endblock %}</title>
+<link rel="stylesheet" href="/static/css/central.css">
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="{% url 'dashboard' %}">Central <em>Gráfica</em></a>
+  <nav class="menu" aria-label="Principal">
+    <a href="{% url 'agenda' %}">Agenda</a>
+    <a href="{% url 'clientes' %}">Clientes</a>
+    <a href="{% url 'catalogo' %}">Catálogo</a>
+    <a href="{% url 'orcamentos' %}">Orçamentos</a>
+    <a href="{% url 'pedidos' %}">Pedidos</a>
+    <a href="{% url 'quadro_producao' %}">Produção</a>
+    <a href="{% url 'arquivos' %}">Arquivos</a>
+    <a href="{% url 'caixa' %}">Caixa</a>
+    <a href="{% url 'recebimentos' %}">Recebimentos</a>
+    <a href="{% url 'campanhas' %}">Campanhas</a>
+    <a href="{% url 'atendimento' %}">Atendimento</a>
+    <a href="{% url 'importar' %}">Importar planilhas</a>
+  </nav>
+  <span class="perfil-badge">
+    {% if perfil_nome %}Perfil: <strong>{{ perfil_nome }}</strong>{% else %}<a href="{% url 'perfil' %}">Selecionar perfil</a>{% endif %}
+  </span>
+</header>
+<main class="wrap">
+  {% if messages %}
+    {% for m in messages %}<p class="msg msg-{{ m.tags }}">{{ m }}</p>{% endfor %}
+  {% endif %}
+  {% block content %}{% endblock %}
+  <footer class="rodape">Central Integrada de Gestão Comercial e Produção Gráfica · uso interno (LAN) · sem serviços pagos</footer>
+</main>
+<script>
+  // Alertas de 60 minutos por polling (HTTP puro na LAN nao tem push); exibe banner quando ha vencimento proximo.
+  async function verificarAlertas(){
+    try{
+      const r = await fetch('/api/alerts/due/'); const d = await r.json();
+      if(d.alerts && d.alerts.length){
+        let b = document.getElementById('alerta-banner');
+        if(!b){ b=document.createElement('div'); b.id='alerta-banner'; b.className='msg msg-warning'; document.querySelector('main').prepend(b); }
+        b.textContent = '⏰ ' + d.alerts.map(a=>a.mensagem).join(' · ');
+      }
+    }catch(e){}
+  }
+  verificarAlertas(); setInterval(verificarAlertas, 60000);
+</script>
+</body>
+</html>

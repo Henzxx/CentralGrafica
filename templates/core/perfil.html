@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Selecionar perfil</h1>
+<p class="sub">Sem senha, como decidido: isto <strong>não é autenticação</strong> — serve apenas para registrar autoria nas ações (AuditLog). Qualquer pessoa na rede pode escolher qualquer perfil.</p>
+<form class="box" method="post">{% csrf_token %}
+  <label>Nome do perfil<input name="perfil_nome" list="perfis" required placeholder="Ex.: Henzo, Maria (produção)"></label>
+  <datalist id="perfis">{% for p in perfis %}<option value="{{ p.nome }}">{% endfor %}</datalist>
+  <p><button class="btn" type="submit">Entrar com este perfil</button></p>
+</form>
+{% endblock %}

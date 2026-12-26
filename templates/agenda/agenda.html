@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Agenda da semana</h1>
+<p class="sub">Semana de {{ semana_ini|date:"d/m/Y" }} — tipos legados (compromisso, afazer, reunião, captação) preservados.</p>
+<form method="get" class="box">
+  <div class="grid2">
+    <label>Cliente<input name="cliente_f" value="{{ cliente_f }}" placeholder="Filtrar por cliente"></label>
+    <label>Ir para semana (AAAA-MM-DD)<input name="semana" type="date" value="{{ semana_ini|date:'Y-m-d' }}"></label>
+  </div>
+  <p><button class="btn" type="submit">Filtrar</button>
+  <a class="btn secundario" href="?semana={{ semana_ant|date:'Y-m-d' }}">← Semana anterior</a>
+  <a class="btn secundario" href="?semana={{ semana_prox|date:'Y-m-d' }}">Próxima semana →</a>
+  <a class="btn secundario" href="{% url 'agenda' %}">Hoje</a></p>
+</form>
+{% if atrasados %}<h2 class="sec" style="color:var(--red)">Atrasados</h2>
+{% for t in atrasados %}<p>• {{ t.data }} {{ t.titulo }}</p>{% endfor %}{% endif %}
+<h2 class="sec">Itens da semana</h2>
+{% for t in itens %}
+<p>
+  <form method="post" action="{% url 'item_toggle' t.pk %}" style="display:inline">{% csrf_token %}<button class="btn secundario" type="submit">{% if t.feito %}✓{% else %}○{% endif %}</button></form>
+  <strong>{{ t.data|date:"d/m" }} {{ t.hora|default:"" }}</strong> {{ t.titulo }}
+  <span class="pill">{{ t.get_tipo_display }}</span> {% if t.quem == "claude" %}<span class="pill">Claude faz</span>{% endif %}
+  {% if t.cliente %}<span class="pill">{{ t.cliente }}</span>{% elif t.cliente_legado %}<span class="pill">{{ t.cliente_legado }}</span>{% endif %}
+  {% if t.feito %}<span class="pill">concluído</span>{% endif %}
+</p>
+{% empty %}<p class="sub">Nada marcado nesta semana.</p>{% endfor %}
+<h2 class="sec">Novo compromisso / afazer</h2>
+<form class="box" method="post" action="{% url 'item_criar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Salvar na agenda</button></form>
+{% endblock %}

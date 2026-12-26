@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Fila de produção</h1>
+<p class="sub">{{ total }} etapa(s) · por status; prazos do pedido aparecem na agenda.</p>
+<div class="kanban">
+{% for col in colunas %}
+<div class="coluna"><h3>{{ col.label }} <span class="pill">{{ col.tarefas|length }}</span></h3>
+{% for t in col.tarefas %}
+<div class="box">
+  <strong><a href="{% url 'pedido_detalhe' t.pedido.pk %}">{{ t.pedido.numero }}</a></strong> — {{ t.pedido.cliente }}
+  <br><span class="pill">{{ t.get_status_display }}</span> retrabalho: {{ t.retrabalho }}
+  {% if t.motivo_bloqueio %}<br><span class="sub">Bloqueio: {{ t.motivo_bloqueio }}</span>{% endif %}
+  <form method="post" action="{% url 'producao_acao' t.pk %}">{% csrf_token %}
+    <button class="btn secundario" name="acao" value="iniciar" type="submit">Iniciar</button>
+    <button class="btn secundario" name="acao" value="concluir" type="submit">Concluir</button>
+    <button class="btn secundario" name="acao" value="retrabalho" type="submit">+ Retrabalho</button>
+    <label>Motivo de bloqueio<input name="motivo"></label>
+    <button class="btn secundario" name="acao" value="bloquear" type="submit">Bloquear</button>
+  </form>
+</div>
+{% empty %}<p class="sub">—</p>{% endfor %}
+</div>
+{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Atendimento (WhatsApp Business manual)</h1>
+<p class="sub">Cole a conversa/solicitação: o sistema extrai dados e prepara um <strong>rascunho para revisão</strong>. Nada é enviado automaticamente.</p>
+<form class="box" method="post">{% csrf_token %}
+<label>Nome do cliente (opcional)<input name="cliente"></label>
+<label>Solicitação recebida<textarea name="solicitacao" rows="6" required placeholder="Ex.: preciso de 1000 cartões de visita frente e verso para sexta"></textarea></label>
+<button class="btn" type="submit">Analisar e gerar rascunho</button></form>
+{% if extraido %}
+<div class="box"><h3>Dados extraídos</h3>
+<p>Produto: <strong>{{ extraido.produto|default:"não identificado" }}</strong> · Quantidade: {{ extraido.quantidade|default:"—" }} · Medida: {{ extraido.medida|default:"—" }} · Prazo mencionado: {{ extraido.prazo_mencionado|default:"—" }}</p>
+{% if extraido.faltantes %}<p><strong>Checklist de faltantes:</strong></p><ul>{% for f in extraido.faltantes %}<li>{{ f }}</li>{% endfor %}</ul>{% endif %}
+<h3>Rascunho (revisar antes de enviar)</h3>
+<textarea id="rascunho" rows="5" readonly>{{ rascunho.rascunho_whatsapp }}</textarea>
+<p><button class="btn" type="button" onclick="navigator.clipboard.writeText(document.getElementById('rascunho').value)">Copiar rascunho</button>
+<span class="sub">Envio manual pelo WhatsApp Business.</span></p></div>
+{% endif %}
+{% endblock %}

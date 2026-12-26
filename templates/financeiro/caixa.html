@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Caixa</h1>
+<div class="cards">
+  <div class="card"><b>R$ {{ total_entradas }}</b><span>Entradas</span></div>
+  <div class="card"><b>R$ {{ total_saidas }}</b><span>Saídas</span></div>
+  <div class="card hot"><b>R$ {{ saldo }}</b><span>Saldo</span></div>
+</div>
+<table><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Cliente/Pedido</th><th>Valor</th><th>Origem</th></tr>
+{% for l in lancamentos %}<tr><td>{{ l.data }}</td><td><span class="pill">{{ l.tipo }}</span></td><td>{{ l.descricao }} {{ l.categoria }}</td><td>{{ l.cliente|default:"" }} {{ l.pedido|default:"" }}</td><td>R$ {{ l.valor }}</td><td>{{ l.origem }}</td></tr>
+{% empty %}<tr><td colspan="6">Nenhum lançamento.</td></tr>{% endfor %}
+</table>
+<h2 class="sec">Novo lançamento manual</h2>
+<form class="box" method="post" action="{% url 'caixa_lancar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Lançar</button></form>
+{% endblock %}

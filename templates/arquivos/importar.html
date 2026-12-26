@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Importar planilhas (CSV)</h1>
+<p class="sub">Importação controlada e <strong>idempotente</strong>: arquivo já importado (SHA-256) ou linha duplicada é ignorada. Sem ID externo, usa chave de deduplicação candidata (data+telefone+cliente+serviço+valor) — revise colisões no relatório.</p>
+<form class="box" method="post" enctype="multipart/form-data">{% csrf_token %}
+<label>Tipo de planilha<select name="tipo"><option value="caixa">Caixa individual (data, cliente, telefone, servico, valor)</option><option value="estamparia">Estamparia coletiva (data, cliente, produto, quantidade, status_envio)</option></select></label>
+<label>Arquivo CSV<input type="file" name="planilha" accept=".csv" required style="height:auto;padding:10px"></label>
+<button class="btn" type="submit">Importar com deduplicação</button></form>
+{% if preview %}
+<div class="box"><h3>Relatório do lote</h3>
+<p>Arquivo: {{ preview.lote.arquivo_nome }} · linhas lidas: {{ preview.lote.linhas_lidas }} · importadas: {{ preview.lote.linhas_importadas }} · ignoradas/duplicadas/erro: {{ preview.lote.linhas_ignoradas }}</p>
+{% if preview.lote.erros %}<p>Erros: {% for e in preview.lote.erros %}linha {{ e.linha }}: {{ e.erro }}; {% endfor %}</p>{% endif %}
+<p class="sub">Colunas detectadas: {{ preview.campos|join:", " }}</p></div>
+{% endif %}
+<h2 class="sec">Lotes anteriores</h2>
+{% for l in lotes %}<p>• {{ l.criado_em }} — {{ l.arquivo_nome }} ({{ l.origem }}): {{ l.linhas_importadas }} importadas, {{ l.linhas_ignoradas }} ignoradas <span class="sub">por {{ l.usuario }}</span></p>{% empty %}<p class="sub">Nenhum lote importado.</p>{% endfor %}
+<p class="sub">Após homologação, o banco é a fonte principal; planilhas viram importação histórica/exportação (sem edição bidirecional simultânea).</p>
+{% endblock %}

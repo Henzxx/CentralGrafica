@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Campanhas sazonais</h1>
+<p class="sub">Planejamento interno apenas — sem disparos automáticos.</p>
+{% for c in campanhas %}<p>• <strong>{{ c.nome }}</strong> {{ c.data_referencia|date:"d/m/Y" }} — {{ c.periodo_sugerido }} <span class="pill">{{ c.status }}</span>
+<br><span class="sub">Produtos: {% for p in c.produtos.all %}{{ p.nome }}{% if not forloop.last %}, {% endif %}{% endfor %} · {{ c.materiais }}</span></p>
+{% empty %}<p class="sub">Nenhuma campanha.</p>{% endfor %}
+<form class="box" method="post" action="{% url 'campanha_criar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Salvar campanha</button></form>
+{% endblock %}

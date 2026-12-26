@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Clientes</h1>
+<form method="get" class="box"><label>Buscar por nome ou telefone<input name="q" value="{{ q }}"></label><button class="btn" type="submit">Buscar</button></form>
+<table><tr><th>Cliente</th><th>Telefone</th><th>Pedidos</th><th>Total em vendas</th></tr>
+{% for c in clientes %}<tr><td><a href="{% url 'cliente_detalhe' c.pk %}">{{ c.nome }}</a></td><td>{{ c.telefone }}</td><td>{{ c.n_pedidos }}</td><td>R$ {{ c.total_vendido }}</td></tr>
+{% empty %}<tr><td colspan="4">Nenhum cliente. Cadastre o primeiro abaixo (dados fictícios no protótipo).</td></tr>{% endfor %}
+</table>
+<h2 class="sec">Novo cliente</h2>
+<form class="box" method="post" action="{% url 'cliente_criar' %}">{% csrf_token %}{{ form.as_p }}<button class="btn" type="submit">Salvar cliente</button></form>
+{% endblock %}
