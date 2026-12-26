@@ -6,6 +6,7 @@ confirma pagamento, libera produção ou apaga/move arquivo original. A criaçã
 só acontece na confirmação humana explícita (`criar_os_rascunho`).
 """
 import re
+import shutil
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
@@ -158,14 +159,19 @@ def _slug(texto: str) -> str:
 
 
 def nome_sugerido(hoje: date, cliente_nome: str, servico: str, medida: str, nome_original: str) -> str:
-    """Padrão do Organizador: DD-MM_Cliente_Servico_Medida[_PRINT].ext (sugestão, não renomeia)."""
+    """Padrão oficial: AAAA-MM-DD_CLIENTE_SERVICO_MEDIDA[_PRINT].ext (maiúsculas, sem acentos)."""
     ext = Path(nome_original).suffix.lower()
-    partes = [hoje.strftime("%d-%m"), _slug(cliente_nome) or "cliente",
-              _slug(servico) or "servico", _slug(medida)]
+    partes = [hoje.strftime("%Y-%m-%d"), (_slug(cliente_nome) or "cliente").upper(),
+              (_slug(servico) or "servico").upper(), _slug(medida).upper()]
     nome = "_".join(p for p in partes if p)
     if "_PRINT" in Path(nome_original).stem.upper():
         nome += "_PRINT"
     return limpar_nome_seguro(nome + ext)
+
+
+def _medida_de(texto: str) -> str:
+    m = re.search(r"\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?\s*(?:cm|mm|m)?", (texto or "").lower())
+    return re.sub(r"\s+", "", m.group(0)) if m else ""
 
 
 def salvar_upload_seguro(upload, destino_dir: Path) -> Path:
@@ -339,11 +345,32 @@ def criar_os_rascunho(*, cliente=None, cliente_nome="", cliente_telefone="", pro
                                   "motivo": f"já vinculado ao pedido #{asset.pedido_id}"})
                 continue
             info = dict(asset.info_extraida or {})
+            nome_padrao = nome_sugerido(timezone.localdate(), str(cliente), descricao,
+                                        _medida_de(obs) or _medida_de(texto_origem),
+                                        asset.nome_original)
+            # Organização: COPIA versionada para organizados/ com o nome padronizado.
+            # O original nunca é movido/renomeado/sobrescrito.
+            caminho_organizado = ""
+            try:
+                origem = Path(asset.caminho)
+                if origem.is_file():
+                    destino_dir = settings.INTAKE_DIR / "organizados"
+                    destino_dir.mkdir(parents=True, exist_ok=True)
+                    destino = destino_dir / nome_padrao
+                    contador = 1
+                    while destino.exists():
+                        contador += 1
+                        destino = destino_dir / f"{destino.stem}__v{contador}{destino.suffix}"
+                    shutil.copy2(origem, destino)
+                    caminho_organizado = str(destino)
+            except OSError:
+                caminho_organizado = ""
             info["agente"] = {
                 "texto_origem": (texto_origem or "")[:500],
                 "valor_informado": str(valor_total) if valor_total else "",
-                "nome_sugerido": nome_sugerido(timezone.localdate(), str(cliente),
-                                               descricao, "", asset.nome_original),
+                "nome_sugerido": nome_padrao,
+                "nome_organizado": Path(caminho_organizado).name if caminho_organizado else "",
+                "caminho_organizado": caminho_organizado,
                 "observacoes": obs[:300],
             }
             asset.info_extraida = info

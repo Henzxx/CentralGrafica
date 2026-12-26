@@ -1,6 +1,7 @@
 import json
+import uuid
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.contrib import messages
@@ -90,26 +91,46 @@ def alerts_due_list(minutos=None):
     return alertas
 
 
+def _ler_json(request):
+    """(data, erro): JSON inválido vira 400, nunca 500."""
+    try:
+        return json.loads(request.body.decode("utf-8") or "{}"), None
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None, JsonResponse({"erro": "JSON inválido."}, status=400)
+
+
 @require_POST
 def pricing_preview(request):
-    data = json.loads(request.body.decode("utf-8") or "{}")
-    res = calcular_preco(
-        custo_insumo=Decimal(str(data.get("custo_insumo", "0"))),
-        acabamento=Decimal(str(data.get("acabamento", "0"))),
-        mao_de_obra=Decimal(str(data.get("mao_de_obra", "0"))),
-        embalagem=Decimal(str(data.get("embalagem", "0"))),
-        refugo_pct=Decimal(str(data.get("refugo_pct", "0"))),
-        taxas_pct=Decimal(str(data.get("taxas_pct", "0"))),
-        acrescimo_pct=Decimal(str(data["acrescimo_pct"])) if data.get("acrescimo_pct") is not None else None,
-        margem_alvo_pct=Decimal(str(data["margem_alvo_pct"])) if data.get("margem_alvo_pct") is not None else None,
-    )
+    data, erro = _ler_json(request)
+    if erro:
+        return erro
+    if not isinstance(data, dict):
+        return JsonResponse({"erro": "Corpo JSON inválido."}, status=400)
+    try:
+        res = calcular_preco(
+            custo_insumo=Decimal(str(data.get("custo_insumo", "0"))),
+            acabamento=Decimal(str(data.get("acabamento", "0"))),
+            mao_de_obra=Decimal(str(data.get("mao_de_obra", "0"))),
+            embalagem=Decimal(str(data.get("embalagem", "0"))),
+            refugo_pct=Decimal(str(data.get("refugo_pct", "0"))),
+            taxas_pct=Decimal(str(data.get("taxas_pct", "0"))),
+            acrescimo_pct=Decimal(str(data["acrescimo_pct"])) if data.get("acrescimo_pct") is not None else None,
+            margem_alvo_pct=Decimal(str(data["margem_alvo_pct"]))
+            if data.get("margem_alvo_pct") is not None else None,
+        )
+    except (InvalidOperation, ValueError, TypeError):
+        return JsonResponse({"erro": "Valores numéricos inválidos."}, status=400)
     return JsonResponse({k: str(v) for k, v in res.items()})
 
 
 @require_POST
 def transition_order(request, order_id: int):
     """Compatibilidade com o prototipo + regra real quando o pedido existe."""
-    data = json.loads(request.body.decode("utf-8") or "{}")
+    data, erro = _ler_json(request)
+    if erro:
+        return erro
+    if not isinstance(data, dict):
+        return JsonResponse({"erro": "Corpo JSON inválido."}, status=400)
     try:
         validar_transicao(
             estado_atual=data.get("estado_atual", ""),
@@ -130,7 +151,11 @@ def due_alerts(request):
 
 @require_POST
 def ai_draft_response(request):
-    data = json.loads(request.body.decode("utf-8") or "{}")
+    data, erro = _ler_json(request)
+    if erro:
+        return erro
+    if not isinstance(data, dict):
+        return JsonResponse({"erro": "Corpo JSON inválido."}, status=400)
     texto = data.get("solicitacao", "")
     extraido = analisar_solicitacao(texto)
     return JsonResponse({**gerar_rascunho_whatsapp(extraido, data.get("cliente", "")), "extraido": extraido})
@@ -158,12 +183,19 @@ def agente_prever(request):
         "clientes": Client.objects.filter(ativo=True),
         "produtos": Product.objects.filter(ativo=True),
         "texto_origem": texto,
+        "idempotency_key": uuid.uuid4().hex,
     })
 
 
 @require_POST
 def agente_criar(request):
     """Confirmação humana: cria a OS em rascunho. Nunca aprova, sinaliza ou libera produção."""
+    # Idempotência: reenvio (duplo clique/F5) com a mesma chave volta à OS já criada.
+    chave = (request.POST.get("idempotency_key") or "").strip()
+    usadas = request.session.get("agente_chaves_usadas") or {}
+    if chave and usadas.get(chave) and Order.objects.filter(pk=usadas[chave]).exists():
+        messages.warning(request, "Esta OS já foi criada (envio duplicado ignorado).")
+        return redirect("pedido_detalhe", pk=usadas[chave])
     cliente = None
     cliente_id = (request.POST.get("cliente_id") or "").strip()
     if cliente_id:
@@ -206,6 +238,12 @@ def agente_criar(request):
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect("dashboard")
+    if chave:
+        usadas = dict(usadas)
+        usadas[chave] = pedido.pk
+        while len(usadas) > 20:  # mantém só as últimas 20 chaves na sessão
+            usadas.pop(next(iter(usadas)))
+        request.session["agente_chaves_usadas"] = usadas
     if cliente_criado:
         registrar_auditoria(request, "criar", "Client", pedido.cliente_id,
                             depois={"nome": pedido.cliente.nome, "origem": "agente"})

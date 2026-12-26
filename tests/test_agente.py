@@ -1,4 +1,6 @@
 """Agente operacional (MVP1): texto+anexo -> revisão -> OS rascunho. Ponta a ponta via HTTP."""
+import json
+import re
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -71,7 +73,8 @@ def test_fluxo_completo_preview_confirmar_e_os_rascunho(client, padrao):
     assert resp.status_code == 200
     corpo = resp.content.decode()
     assert "Revisar antes de salvar" in corpo
-    assert "26-12_studio_alfa_teste_cartao_de_visita_9x5cm.pdf" in corpo  # nome sugerido
+    nome_esperado = f"{timezone.localdate():%Y-%m-%d}_STUDIO_ALFA_TESTE_CARTAO_DE_VISITA_9X5CM.pdf"
+    assert nome_esperado in corpo  # padrão AAAA-MM-DD_CLIENTE_SERVICO_MEDIDA maiúsculo
     assert Order.objects.count() == 0  # preview não cria nada
     asset = FileAsset.objects.get()
 
@@ -86,7 +89,12 @@ def test_fluxo_completo_preview_confirmar_e_os_rascunho(client, padrao):
 
     asset.refresh_from_db()
     assert asset.pedido_id == pedido.pk and asset.estado_revisao == "aprovado"
-    assert asset.info_extraida["agente"]["nome_sugerido"].endswith(".pdf")
+    agente_info = asset.info_extraida["agente"]
+    assert agente_info["nome_sugerido"] == nome_esperado  # medida persistida, preview = banco
+    assert agente_info["nome_organizado"] == nome_esperado
+    organizado = Path(agente_info["caminho_organizado"])
+    assert organizado.is_file() and organizado.read_bytes() == PDF_BYTES  # cópia criada
+    assert organizado.parent.name == "organizados"
     caminho = Path(asset.caminho)
     assert caminho.exists() and caminho.read_bytes() == PDF_BYTES  # original preservado
     assert AuditLog.objects.filter(acao="criar_os_agente", objeto_id=str(pedido.pk)).exists()
@@ -164,7 +172,7 @@ def test_print_sinalizado_na_revisao(client, padrao):
                        {"solicitacao": TEXTO_OK, "arquivos": _pdf("26-12_Studio_Cartao_9x5cm_PRINT.pdf")})
     corpo = resp.content.decode()
     assert "conferir manualmente" in corpo
-    assert "9x5cm_PRINT.pdf" in corpo
+    assert "9X5CM_PRINT.pdf" in corpo
 
 
 @pytest.mark.django_db
@@ -201,6 +209,31 @@ def test_widget_flutuante_do_agente_no_dashboard(client, padrao):
     assert 'id="agente-fab"' in corpo and 'id="agente-pop"' in corpo
     assert 'name="solicitacao"' in corpo and 'name="arquivos"' in corpo
     assert 'id="agente-mic"' in corpo  # voz progressiva (feature-detect no JS)
+
+
+@pytest.mark.django_db
+def test_api_json_invalido_retorna_400(client):
+    for nome in ("pricing_preview", "ai_draft_response"):
+        resp = client.post(reverse(nome), data="lixo{{", content_type="application/json")
+        assert resp.status_code == 400, nome
+    resp = client.post(reverse("transition_order", args=[1]), data="lixo{{",
+                       content_type="application/json")
+    assert resp.status_code == 400
+    resp = client.post(reverse("pricing_preview"),
+                       data=json.dumps({"custo_insumo": "abc"}), content_type="application/json")
+    assert resp.status_code == 400  # numérico inválido: 400, nunca 500
+
+
+@pytest.mark.django_db
+def test_submit_duplicado_nao_duplica_os(client, padrao):
+    perfil, cliente, _ = padrao
+    _login(client, perfil)
+    html = client.post(reverse("agente_prever"), {"solicitacao": TEXTO_OK}).content.decode()
+    chave = re.search(r'name="idempotency_key" value="([^"]+)"', html).group(1)
+    r1 = _confirmar(client, cliente.pk, [], idempotency_key=chave)
+    r2 = _confirmar(client, cliente.pk, [], idempotency_key=chave)
+    assert Order.objects.count() == 1
+    assert r1.url == r2.url == reverse("pedido_detalhe", args=[Order.objects.get().pk])
 
 
 @pytest.mark.django_db

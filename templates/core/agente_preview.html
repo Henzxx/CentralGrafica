@@ -14,8 +14,9 @@
 {% endif %}
 {% for p in problemas %}<p class="msg msg-warning">Arquivo não recebido: {{ p.nome }} ({{ p.motivo }}).</p>{% endfor %}
 
-<form class="box" method="post" action="{% url 'agente_criar' %}">{% csrf_token %}
+<form class="box" method="post" action="{% url 'agente_criar' %}" onsubmit="this.querySelectorAll('button').forEach(function(b){b.disabled=true})">{% csrf_token %}
 <input type="hidden" name="texto_origem" value="{{ texto_origem }}">
+<input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
 <div class="grid2">
   <label>Cliente cadastrado
     <select name="cliente_id">
@@ -54,7 +55,7 @@
            {% if not a.ja_vinculado %}checked{% endif %} {% if a.ja_vinculado %}disabled{% endif %}>
     <strong>{{ a.asset.nome_original }}</strong> <span class="pill">{{ a.asset.categoria_final }}</span>
   </label>
-  <p class="sub">Nome sugerido (registrado, sem renomear o original): <span class="mono">{{ a.nome_sugerido }}</span></p>
+  <p class="sub">Nome padronizado; ao confirmar, uma cópia organizada é criada com esse nome (original preservado): <span class="mono">{{ a.nome_sugerido }}</span></p>
   {% if a.ja_vinculado %}<p class="sub">Já vinculado a outro pedido — não será movido para esta OS.</p>{% endif %}
   {% if a.alertas %}<p class="sub">Pré-impressão/conferência: {% for i in a.alertas %}{{ i }}; {% endfor %}</p>{% endif %}
 </div>
