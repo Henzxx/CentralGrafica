@@ -16,7 +16,7 @@ from apps.core.models import registrar_auditoria
 from apps.financeiro.models import CashEntry
 
 from .models import FileAsset, ImportBatch
-from .services import criar_asset_de_arquivo
+from .services import arquivar_apos_aprovacao, criar_asset_de_arquivo, ingestar_downloads
 from .services import escanear_pasta as escanear_pasta_service
 
 
@@ -33,7 +33,10 @@ def _ingestar(request, caminho: Path):
         registrar_auditoria(request, "receber_arquivo", "FileAsset", asset.pk,
                             depois={"nome": asset.nome_original,
                                     "categoria_sugerida": asset.categoria_sugerida,
-                                    "cliente_legado": asset.cliente_legado})
+                                    "cliente_legado": asset.cliente_legado,
+                                    "tema": asset.identificador_tema,
+                                    "detalhes": asset.detalhes_tecnicos,
+                                    "confianca": asset.confianca_classificacao})
 
     res = criar_asset_de_arquivo(caminho, settings.MAX_UPLOAD_MB, _aud)
     if res["status"] == "rejeitado":
@@ -49,12 +52,17 @@ def monitor(request):
     """Substitui a GUI Tkinter do Organizador: status da entrada na web."""
     from django.db.models import Count
 
+    triagem_counts = {}
+    for row in FileAsset.objects.values("categoria_sugerida", "categoria_aprovada"):
+        cat = row["categoria_aprovada"] or row["categoria_sugerida"] or "revisao_manual"
+        triagem_counts[cat] = triagem_counts.get(cat, 0) + 1
     return render(request, "arquivos/monitor.html", {
         "pasta_entrada": settings.INTAKE_DIR,
         "janela_minutos": settings.INTAKE_JANELA_MINUTOS,
         "total": FileAsset.objects.count(),
         "por_estado": FileAsset.objects.values("estado_revisao").annotate(n=Count("id")),
         "por_categoria": FileAsset.objects.values("categoria_sugerida").annotate(n=Count("id")).order_by("-n")[:10],
+        "triagem_counts": triagem_counts,
         "recentes": FileAsset.objects.select_related("cliente").order_by("-criado_em")[:20],
         "pendentes_print": FileAsset.objects.filter(info_extraida__is_print=True,
                                                     estado_revisao__in=("recebido", "revisao_manual")).count(),
@@ -116,7 +124,37 @@ def arquivo_classificar(request, pk):
     asset.save(update_fields=["categoria_aprovada", "estado_revisao", "aprovado_por", "cliente", "pedido"])
     registrar_auditoria(request, "classificar_arquivo", "FileAsset", pk,
                         depois={"categoria": asset.categoria_aprovada})
-    messages.success(request, "Classificação aprovada manualmente e registrada.")
+    try:
+        arch = arquivar_apos_aprovacao(asset, perfil=getattr(request, "perfil_nome", "") or "")
+        registrar_auditoria(request, "arquivar_arquivo", "FileAsset", pk,
+                            depois={"arquivamento": arch.get("status"), "destinos": arch.get("destinos", [])})
+        messages.success(request, f"Classificação aprovada e arquivamento: {arch.get('status')}.")
+    except Exception:  # noqa: BLE001 - aprovacao ja gravada; arquivamento pode ser refeito
+        messages.success(request, "Classificação aprovada manualmente e registrada (arquivamento pendente).")
+    return redirect("arquivos")
+
+
+@require_POST
+def escanear_downloads(request):
+    """Ingere (copia) arquivos da pasta de downloads do WhatsApp p/ INTAKE_DIR e registra."""
+    fonte = Path(getattr(settings, "DOWNLOAD_DIR", ""))
+    if not fonte.exists():
+        messages.warning(request, f"Pasta de downloads não encontrada: {fonte}")
+        return redirect("arquivos")
+
+    def _aud(asset):
+        registrar_auditoria(request, "receber_arquivo", "FileAsset", asset.pk,
+                            depois={"nome": asset.nome_original, "origem": "varredura-downloads",
+                                    "categoria_sugerida": asset.categoria_sugerida,
+                                    "tema": asset.identificador_tema,
+                                    "detalhes": asset.detalhes_tecnicos,
+                                    "confianca": asset.confianca_classificacao})
+
+    relatorio = ingestar_downloads(fonte, settings.INTAKE_DIR, janela_minutos=0,
+                                   registrar_auditoria_fn=_aud)
+    novos = sum(1 for r in relatorio if r["status"] == "criado")
+    messages.success(request, f"Downloads: {novos} arquivo(s) registrado(s), "
+                              f"{len(relatorio) - novos} ignorado(s)/duplicado(s).")
     return redirect("arquivos")
 
 
