@@ -1,0 +1,51 @@
+{
+  "fonte": "Planilha_Catalogo_Custos_CentralGrafica.xlsx (aba Catalogo_Produtos) — apenas itens com Status Aprovação = Aprovado. O item Panfleto Couchê 115g (Pendente) foi excluído de propósito.",
+  "aprovado_por": "planilha_catalogo_aprovado",
+  "itens": [
+    {
+      "nome": "Banner Lona 440g com Bastão e Corda",
+      "categoria": "banners",
+      "unidade": "m²",
+      "custo_referencia": "28.00",
+      "tipo_regra": "acrescimo",
+      "percentual_fracao": "1.20",
+      "observacoes": "Considerar perda de refilo na bobina"
+    },
+    {
+      "nome": "Cartão de Visita Couchê 300g 4x4 Laminação Fosca",
+      "categoria": "cartoes_visita",
+      "unidade": "milheiro",
+      "custo_referencia": "45.00",
+      "tipo_regra": "margem",
+      "percentual_fracao": "0.55",
+      "observacoes": "Prazo padrão 3 dias úteis"
+    },
+    {
+      "nome": "Adesivo Vinil Brilho Impresso + Recorte",
+      "categoria": "adesivos",
+      "unidade": "m²",
+      "custo_referencia": "32.50",
+      "tipo_regra": "acrescimo",
+      "percentual_fracao": "1.00",
+      "observacoes": "Acréscimo de 100% equivale a 50% de margem"
+    },
+    {
+      "nome": "Camiseta Algodão 30.1 Silk 1 Cor Frente",
+      "categoria": "estamparia",
+      "unidade": "unidade",
+      "custo_referencia": "19.50",
+      "tipo_regra": "margem",
+      "percentual_fracao": "0.45",
+      "observacoes": "Mínimo 10 unidades para tela"
+    },
+    {
+      "nome": "Caneca Porcelana Branca Sublimada",
+      "categoria": "canecas",
+      "unidade": "unidade",
+      "custo_referencia": "14.00",
+      "tipo_regra": "acrescimo",
+      "percentual_fracao": "1.15",
+      "observacoes": "Inclui caixinha individual"
+    }
+  ]
+}
