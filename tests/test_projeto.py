@@ -1,6 +1,5 @@
 """Testes do nucleo herdados do prototipo (pricing/workflow/arquivos) — assinaturas preservadas."""
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
@@ -46,7 +45,14 @@ def test_cancelamento_exige_motivo_e_transicao_proibida():
 
 @pytest.mark.django_db
 def test_bloqueio_executavel_e_classificacao(tmp_path):
-    p_ok = Path("fixtures_ficticios/entrada_arquivos/cartao_visita_1000_frente_verso.pdf")
+    # Fixture gerada no teste (clone limpo não tem entrada_arquivos/, que é gitignored).
+    fitz = pytest.importorskip("pymupdf")
+    p_ok = tmp_path / "cartao_visita_1000_frente_verso.pdf"
+    _doc = fitz.open()
+    _page = _doc.new_page(width=255, height=145)
+    _page.insert_text((10, 20), "Cartao ficticio", fontname="helv")
+    _doc.save(str(p_ok))
+    _doc.close()
     info = validar_arquivo_entrada(p_ok)
     assert info["ok"] is True
     assert info["categoria_sugerida"] == "cartoes_visita"
@@ -60,7 +66,9 @@ def test_bloqueio_executavel_e_classificacao(tmp_path):
 
 
 @pytest.mark.django_db
-def test_arquivo_tipo_real_divergente_vai_para_revisao():
-    info = validar_arquivo_entrada(Path("fixtures_ficticios/entrada_arquivos/arquivo_sem_padrao_xyz.bin"))
+def test_arquivo_tipo_real_divergente_vai_para_revisao(tmp_path):
+    p_bin = tmp_path / "arquivo_sem_padrao_xyz.bin"
+    p_bin.write_bytes(b"conteudo ficticio sem padrao")
+    info = validar_arquivo_entrada(p_bin)
     assert info["ok"] is True
     assert info["requer_aprovacao_manual"] is True
