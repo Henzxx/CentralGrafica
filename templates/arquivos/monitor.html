@@ -15,9 +15,11 @@
 {% for e in por_estado %}<p>• {{ e.estado_revisao }}: <strong>{{ e.n }}</strong></p>{% empty %}<p class="sub">—</p>{% endfor %}
 <h2 class="sec">Por categoria sugerida</h2>
 {% for c in por_categoria %}<p>• {{ c.categoria_sugerida }}: <strong>{{ c.n }}</strong></p>{% empty %}<p class="sub">—</p>{% endfor %}
+<h2 class="sec">Triagem MEGACÓPIAS (categoria final)</h2>
+{% for cat, n in triagem_counts.items %}<p>• {{ cat }}: <strong>{{ n }}</strong></p>{% empty %}<p class="sub">—</p>{% endfor %}
 <h2 class="sec">Recentes</h2>
 <table><tr><th>Arquivo</th><th>Cliente</th><th>Categoria</th><th>Estado</th><th>Quando</th></tr>
-{% for a in recentes %}<tr><td>{{ a.nome_original }}</td><td>{{ a.cliente|default:a.cliente_legado }}</td><td><span class="pill">{{ a.categoria_final }}</span></td><td>{{ a.get_estado_revisao_display }}</td><td>{{ a.criado_em }}</td></tr>
+{% for a in recentes %}<tr><td>{{ a.nome_original }}{% if a.identificador_tema %}<br><span class="sub">{{ a.identificador_tema }}{% if a.detalhes_tecnicos %} · {{ a.detalhes_tecnicos }}{% endif %}{% if a.confianca_classificacao %} · conf. {{ a.confianca_classificacao }}{% endif %}</span>{% endif %}</td><td>{{ a.cliente|default:a.cliente_legado }}</td><td><span class="pill">{{ a.categoria_final }}</span></td><td>{{ a.get_estado_revisao_display }}</td><td>{{ a.criado_em }}</td></tr>
 {% empty %}<tr><td colspan="5">Nenhum arquivo registrado.</td></tr>{% endfor %}
 </table>
 {% endblock %}

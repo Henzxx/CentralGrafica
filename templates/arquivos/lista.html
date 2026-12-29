@@ -6,16 +6,25 @@
 <label>Enviar arquivo<input type="file" name="arquivo" required style="height:auto;padding:10px"></label>
 <button class="btn" type="submit">Receber arquivo</button></form>
 <form method="post" action="{% url 'escanear_pasta' %}">{% csrf_token %}<button class="btn secundario" type="submit">Escanear pasta de entrada</button></form>
+<form method="post" action="{% url 'escanear_downloads' %}">{% csrf_token %}<button class="btn secundario" type="submit">Escanear Downloads (WhatsApp)</button></form>
 
 <h2 class="sec">Fila manual (aguardando classificação/aprovação)</h2>
 {% for a in pendentes %}
 <div class="box">
   <strong>{{ a.nome_original }}</strong> <span class="pill">{{ a.categoria_sugerida }}</span> <span class="pill">{{ a.get_estado_revisao_display }}</span>
   <br><span class="sub mono">sha256 {{ a.sha256 }} · {{ a.tamanho_bytes }} bytes · {{ a.criado_em }}</span>
+  {% if a.identificador_tema %}<p class="sub">Triagem: <strong>{{ a.identificador_tema }}</strong>{% if a.detalhes_tecnicos %} · {{ a.detalhes_tecnicos }}{% endif %}{% if a.confianca_classificacao %} · confiança {{ a.confianca_classificacao }}{% endif %}{% if a.motivo_classificacao %} · {{ a.motivo_classificacao }}{% endif %}{% if a.nome_sugerido %}<br>Nome sugerido: <span class="mono">{{ a.nome_sugerido }}</span>{% endif %}</p>{% endif %}
   {% if a.preflight %}<p class="sub">Pré-impressão: {% for i in a.preflight.itens %}{{ i }}; {% endfor %}</p>{% endif %}
   <form method="post" action="{% url 'arquivo_classificar' a.pk %}">{% csrf_token %}
     <div class="grid2">
-      <label>Categoria aprovada<input name="categoria" value="{{ a.categoria_sugerida }}"></label>
+      <label>Categoria aprovada<select name="categoria">
+        <option value="COMPROVANTE_MEGACOPIAS"{% if a.categoria_sugerida == "COMPROVANTE_MEGACOPIAS" %} selected{% endif %}>COMPROVANTE_MEGACOPIAS</option>
+        <option value="LIXO"{% if a.categoria_sugerida == "LIXO" %} selected{% endif %}>LIXO</option>
+        <option value="IMPRESSAO"{% if a.categoria_sugerida == "IMPRESSAO" %} selected{% endif %}>IMPRESSAO</option>
+        <option value="ARTE_PRONTA"{% if a.categoria_sugerida == "ARTE_PRONTA" %} selected{% endif %}>ARTE_PRONTA</option>
+        <option value="REFERENCIA"{% if a.categoria_sugerida == "REFERENCIA" %} selected{% endif %}>REFERENCIA</option>
+        <option value="revisao_manual"{% if a.categoria_sugerida == "revisao_manual" %} selected{% endif %}>revisao_manual</option>
+      </select></label>
       <label>Cliente<select name="cliente_id"><option value="">—</option>{% for c in clientes %}<option value="{{ c.pk }}">{{ c.nome }}</option>{% endfor %}</select></label>
     </div>
     <button class="btn" type="submit">Aprovar classificação</button>
