@@ -97,7 +97,7 @@ PREPRESS_COBERTURA_MAX = float(os.getenv("PREPRESS_COBERTURA_MAX", "300"))
 BACKUP_DIR = BASE_DIR / os.getenv("BACKUP_DIR", "backups")
 ALERT_LEAD_MINUTES = int(os.getenv("ALERT_LEAD_MINUTES", "60"))
 AUTH_MODE = os.getenv("AUTH_MODE", "profiles")  # profiles = selecao sem senha (limitacao documentada)
-DOWNLOAD_DIR = os.getenv("DOWNLOAD_DIR", r"C:\Users\henzo\Downloads")
+DOWNLOAD_DIR = Path(os.getenv("DOWNLOAD_DIR") or (Path.home() / "Downloads"))
 MEGACOPIAS_CNPJ = os.getenv("MEGACOPIAS_CNPJ", "")
 MEGACOPIAS_NOMES = [n.strip() for n in os.getenv(
     "MEGACOPIAS_NOMES", "MEGACÓPIAS,MEGACOPIAS,MEGA CÓPIAS").split(",") if n.strip()]
