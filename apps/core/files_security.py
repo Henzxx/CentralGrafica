@@ -149,9 +149,14 @@ def extrair_cliente_de_metadados_cdr(file_path: Path) -> str | None:
 def extrair_texto_imagem(file_path: Path) -> str:
     """OCR opcional/gracioso: sem pytesseract ou sem binario Tesseract, retorna ''."""
     try:
-        if not shutil.which("tesseract"):
+        from django.conf import settings as _dj_settings
+
+        binario = getattr(_dj_settings, "TESSERACT_BIN", "") or shutil.which("tesseract")
+        if not binario:
             return ""
         import pytesseract  # opcional
+        if Path(binario).exists():
+            pytesseract.pytesseract.tesseract_cmd = str(binario)
         from PIL import Image
 
         with Image.open(file_path) as im:
