@@ -38,6 +38,12 @@ da equipe (iPhone inclusive, mesmo Wi-Fi) e selecione um **perfil** em `/perfil/
 > (ex.: `C:\CentralGrafica\`) evitam lock de sincronização no `db.sqlite3` e arte de
 > cliente na nuvem. O `seed_ficticio` é só para teste — não rode na máquina da empresa.
 
+**Outro computador da empresa (clone limpo, sem dados fictícios):** siga
+[`docs/CLONE_EMPRESA.md`](docs/CLONE_EMPRESA.md) — pressupõe Python 3.12 + Git,
+instala OCR opcional e sobe com `criar_perfis` + `importar_catalogo_aprovado`
+(perfis-papel e os 5 itens aprovados da planilha; o item pendente fica fora).
+Material de consulta da equipe em [`docs/materiais/`](docs/materiais/).
+
 ### PostgreSQL (produção-alvo)
 Instale o PostgreSQL 17, crie o banco `central_grafica` e no `.env` use
 `DB_ENGINE=postgres` + `DB_USER/DB_PASSWORD/DB_HOST/DB_PORT`. Depois `migrate`.
