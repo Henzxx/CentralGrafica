@@ -97,6 +97,16 @@ PREPRESS_COBERTURA_MAX = float(os.getenv("PREPRESS_COBERTURA_MAX", "300"))
 BACKUP_DIR = BASE_DIR / os.getenv("BACKUP_DIR", "backups")
 ALERT_LEAD_MINUTES = int(os.getenv("ALERT_LEAD_MINUTES", "60"))
 AUTH_MODE = os.getenv("AUTH_MODE", "profiles")  # profiles = selecao sem senha (limitacao documentada)
+DOWNLOAD_DIR = os.getenv("DOWNLOAD_DIR", r"C:\Users\henzo\Downloads")
+MEGACOPIAS_CNPJ = os.getenv("MEGACOPIAS_CNPJ", "")
+MEGACOPIAS_NOMES = [n.strip() for n in os.getenv(
+    "MEGACOPIAS_NOMES", "MEGACÓPIAS,MEGACOPIAS,MEGA CÓPIAS").split(",") if n.strip()]
+OPENCODE_BIN = os.getenv("OPENCODE_BIN", "")
+TRIAGEM_TIMEOUT_SEGUNDOS = int(os.getenv("TRIAGEM_TIMEOUT_SEGUNDOS", "120"))
+TRIAGEM_USAR_MODELO = os.getenv("TRIAGEM_USAR_MODELO", "False").lower() == "true"
+TESSERACT_BIN = os.getenv("TESSERACT_BIN", "")
+ARQUIVOS_MEGACOPIAS_DIR = Path(os.getenv(
+    "ARQUIVOS_MEGACOPIAS_DIR", str(BASE_DIR.parent / "ArquivosMegacopias")))
 AI_PROVIDER = os.getenv("AI_PROVIDER", "stub")
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2:3b")

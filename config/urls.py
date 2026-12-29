@@ -55,6 +55,7 @@ urlpatterns = [
     path("arquivos/monitor/", arquivos_views.monitor, name="monitor_arquivos"),
     path("arquivos/upload/", arquivos_views.arquivo_upload, name="arquivo_upload"),
     path("arquivos/escanear/", arquivos_views.escanear_pasta, name="escanear_pasta"),
+    path("arquivos/escanear-downloads/", arquivos_views.escanear_downloads, name="escanear_downloads"),
     path("arquivos/<int:pk>/classificar/", arquivos_views.arquivo_classificar, name="arquivo_classificar"),
     path("arquivos/<int:pk>/baixar/", arquivos_views.arquivo_baixar, name="arquivo_baixar"),
     path("arquivos/importar/", arquivos_views.importar, name="importar"),
